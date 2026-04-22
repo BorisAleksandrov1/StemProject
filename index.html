@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="bg">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Forest Collapse Simulator – Rila Ecosystem</title>
+    <meta
+      name="description"
+      content="Интерактивна симулация на хранителна мрежа в горска екосистема в Рила."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="hero panel">
+        <div class="hero-copy">
+          <p class="eyebrow">Rila Food Web Simulation</p>
+          <h1>Forest Collapse Simulator</h1>
+          <p class="hero-text">
+            Проследи как изчезването на един вид променя цялата горска мрежа:
+            от тревата и дърветата до вълка, гъбите и бактериите.
+          </p>
+        </div>
+
+        <div class="hero-stats">
+          <div class="stat-card">
+            <span class="stat-label">Tick</span>
+            <strong id="tickValue">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Денонощие</span>
+            <strong id="timeOfDayLabel">06:00</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Активни видове</span>
+            <strong id="aliveSpeciesValue">12 / 12</strong>
+          </div>
+          <button id="audioToggle" class="secondary-button" type="button">
+            Включи звук на гората
+          </button>
+        </div>
+
+        <div id="collapseBanner" class="collapse-banner" hidden>
+          Ecosystem Collapse Incoming
+        </div>
+      </header>
+
+      <main class="layout">
+        <section class="controls panel">
+          <div class="section-title">
+            <p class="eyebrow">Управление</p>
+            <h2>Фактори на средата</h2>
+          </div>
+
+          <div class="control-grid">
+            <label class="control">
+              <span>Сила на слънцето</span>
+              <div class="control-input">
+                <input id="sunlight" type="range" min="0" max="100" value="78" />
+                <strong id="sunlightValue">78%</strong>
+              </div>
+            </label>
+
+            <label class="control">
+              <span>Растеж на растенията</span>
+              <div class="control-input">
+                <input id="plantGrowth" type="range" min="40" max="180" value="100" />
+                <strong id="plantGrowthValue">100%</strong>
+              </div>
+            </label>
+
+            <label class="control">
+              <span>Вълци в началното ядро</span>
+              <div class="control-input">
+                <input id="wolfStart" type="range" min="0" max="14" value="7" />
+                <strong id="wolfStartValue">7</strong>
+              </div>
+            </label>
+
+            <label class="control">
+              <span>Човешко влияние</span>
+              <div class="control-input">
+                <input id="humanImpact" type="range" min="0" max="100" value="10" />
+                <strong id="humanImpactValue">10%</strong>
+              </div>
+            </label>
+          </div>
+
+          <div class="button-row">
+            <button id="playPauseButton" class="primary-button" type="button">Пауза</button>
+            <button id="stepButton" class="secondary-button" type="button">Step</button>
+            <button id="resetButton" class="secondary-button" type="button">Reset</button>
+          </div>
+
+          <div class="section-title compact">
+            <p class="eyebrow">Ключов експеримент</p>
+            <h2>Премахни вид</h2>
+          </div>
+
+          <div class="remove-row">
+            <select id="speciesSelect" aria-label="Избери вид за премахване"></select>
+            <button id="removeSpeciesButton" class="danger-button" type="button">
+              Remove Species
+            </button>
+          </div>
+
+          <div class="section-title compact">
+            <p class="eyebrow">Тестови сценарии</p>
+            <h2>Готови бутони</h2>
+          </div>
+
+          <div class="scenario-grid">
+            <button class="scenario-button" data-scenario="remove-wolves" type="button">
+              Remove Wolves
+            </button>
+            <button class="scenario-button" data-scenario="remove-rabbits" type="button">
+              Remove Rabbits
+            </button>
+            <button class="scenario-button" data-scenario="low-sun" type="button">
+              Low Sun Scenario
+            </button>
+            <button class="scenario-button" data-scenario="human-overhunting" type="button">
+              Human Overhunting
+            </button>
+          </div>
+
+          <p class="hint-text">
+            Симулацията работи на ходове. Кликни върху карта на вида, за да видиш
+            ролята му, храната, хищниците и текущата тенденция.
+          </p>
+        </section>
+
+        <section class="world panel">
+          <div class="world-topline">
+            <div class="legend-chips">
+              <span class="legend-chip producer">Продуценти</span>
+              <span class="legend-chip herbivore">Първични консументи</span>
+              <span class="legend-chip predator">Вторични консументи</span>
+              <span class="legend-chip apex">Върхов хищник</span>
+              <span class="legend-chip decomposer">Редуценти</span>
+            </div>
+            <p class="map-note">Стрелките сочат към храната на съответния вид.</p>
+          </div>
+
+          <div id="skyCycle" class="sky-cycle" aria-hidden="true">
+            <div class="sun"></div>
+            <div class="moon"></div>
+            <div class="stars"></div>
+          </div>
+
+          <div id="forestMap" class="forest-map">
+            <div class="terrain terrain-back"></div>
+            <div class="terrain terrain-mid"></div>
+            <div class="terrain terrain-front"></div>
+            <div class="water-ribbon"></div>
+            <div class="fog-layer"></div>
+            <svg id="webOverlay" class="web-overlay" aria-hidden="true"></svg>
+            <div id="speciesLayer" class="species-layer"></div>
+          </div>
+        </section>
+
+      </main>
+
+      <section class="insights">
+        <section class="panel chart-panel">
+          <div class="section-title compact">
+            <p class="eyebrow">Популации</p>
+            <h2>Графика по видове</h2>
+          </div>
+          <canvas id="populationChart" width="980" height="360"></canvas>
+          <div id="chartLegend" class="chart-legend"></div>
+        </section>
+
+        <section class="panel detail-panel">
+          <div class="section-title compact">
+            <p class="eyebrow">Детайли</p>
+            <h2>Ясни панели</h2>
+          </div>
+
+          <div class="tab-strip">
+            <button class="tab-button active" data-detail-tab="stability" type="button">
+              Стабилност
+            </button>
+            <button class="tab-button" data-detail-tab="species" type="button">
+              Вид
+            </button>
+            <button class="tab-button" data-detail-tab="events" type="button">
+              Събития
+            </button>
+            <button class="tab-button" data-detail-tab="report" type="button">
+              Отчет
+            </button>
+          </div>
+
+          <div class="detail-views">
+            <section class="detail-view active" data-detail-view="stability">
+              <section class="stability-panel">
+                <div id="stabilityDial" class="stability-dial">
+                  <div class="dial-core">
+                    <strong id="stabilityValue">82</strong>
+                    <span id="stabilityStatus">🟢 стабилна екосистема</span>
+                  </div>
+                </div>
+
+                <div class="stability-breakdown">
+                  <div class="metric">
+                    <span>Хищници срещу тревопасни</span>
+                    <div class="metric-bar"><i id="metricPredators"></i></div>
+                  </div>
+                  <div class="metric">
+                    <span>Достатъчност на продуценти</span>
+                    <div class="metric-bar"><i id="metricProducers"></i></div>
+                  </div>
+                  <div class="metric">
+                    <span>Биоразнообразие</span>
+                    <div class="metric-bar"><i id="metricBiodiversity"></i></div>
+                  </div>
+                  <div class="metric">
+                    <span>Редуцентна активност</span>
+                    <div class="metric-bar"><i id="metricDecomposers"></i></div>
+                  </div>
+                </div>
+
+                <p class="formula-note">
+                  Индексът комбинира 30% баланс между хищници и тревопасни, 30%
+                  растителна база, 25% биоразнообразие и 15% редуценти.
+                </p>
+              </section>
+            </section>
+
+            <section class="detail-view" data-detail-view="species">
+              <section class="species-panel">
+                <div class="section-title compact">
+                  <p class="eyebrow">Информационен панел</p>
+                  <h2 id="infoName">Вълк</h2>
+                </div>
+
+                <div class="info-photo-wrap">
+                  <img id="infoPhoto" alt="Избран вид" />
+                </div>
+
+                <div class="info-grid">
+                  <div>
+                    <span class="info-label">Група</span>
+                    <strong id="infoGroup"></strong>
+                  </div>
+                  <div>
+                    <span class="info-label">Популация</span>
+                    <strong id="infoPopulation"></strong>
+                  </div>
+                  <div>
+                    <span class="info-label">Роля</span>
+                    <p id="infoRole"></p>
+                  </div>
+                  <div>
+                    <span class="info-label">Храни се с</span>
+                    <p id="infoDiet"></p>
+                  </div>
+                  <div>
+                    <span class="info-label">Ловуван от</span>
+                    <p id="infoPredators"></p>
+                  </div>
+                  <div>
+                    <span class="info-label">Тенденция</span>
+                    <strong id="infoTrend"></strong>
+                  </div>
+                </div>
+              </section>
+            </section>
+
+            <section class="detail-view" data-detail-view="events">
+              <section class="log-panel">
+                <div class="section-title compact">
+                  <p class="eyebrow">Събития</p>
+                  <h2>Веригата реагира</h2>
+                </div>
+                <ul id="eventLog" class="event-log"></ul>
+              </section>
+            </section>
+
+            <section class="detail-view" data-detail-view="report">
+              <section class="report-panel">
+                <div class="report-head">
+                  <div class="section-title compact">
+                    <p class="eyebrow">Автоматична документация</p>
+                    <h2>Научен отчет</h2>
+                  </div>
+                  <button id="reportButton" class="secondary-button" type="button">
+                    Генерирай отчет
+                  </button>
+                </div>
+
+                <article id="reportOutput" class="report-output">
+                  <p>
+                    Отчетът ще се появи автоматично при силен срив, изчезване на
+                    вид или след по-дълга серия от ходове.
+                  </p>
+                </article>
+              </section>
+            </section>
+          </div>
+        </section>
+      </section>
+    </div>
+  </body>
+</html>
